@@ -33,10 +33,10 @@ class MainActivity : ComponentActivity() {
                     val viewModel: AuthViewModel = viewModel()
                     val authState by viewModel.authState.collectAsState()
 
-                    NavHost(navController = navController, startDestination = "signin") {
+                    NavHost(navController = navController, startDestination = if(authState is AuthState.Authenticated) "home" else "signin") {
                         composable("signup") {
                             SignUpScreen(
-                                onSignUp = { email, password -> viewModel.signUp(email, password) },
+                                onSignUp = { email, password, name, phone -> viewModel.signUp(email, password, name, phone) },
                                 onNavigateToSignIn = { navController.navigate("signin") },
                                 authState = authState
                             )
@@ -49,9 +49,14 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("home") {
-                            val email = (authState as? AuthState.Authenticated)?.email ?: ""
+                            val authenticatedUser = authState as? AuthState.Authenticated
+                            val email = authenticatedUser?.email ?: ""
+                            val name = authenticatedUser?.name ?: ""
+                            val phone = authenticatedUser?.phone ?: ""
                             HomeScreen(
                                 email = email,
+                                name = name,
+                                phone = phone,
                                 onSignOut = {
                                     viewModel.signOut()
                                     navController.navigate("signin") {

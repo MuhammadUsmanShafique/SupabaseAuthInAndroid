@@ -5,20 +5,28 @@ import io.github.jan.supabase.gotrue.OtpType
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.gotrue.providers.*
 import io.github.jan.supabase.gotrue.providers.builtin.*
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 
 class AuthRepository {
 
     private val auth = SupabaseClientProvider.client.auth
 
+    val sessionStatus = auth.sessionStatus
+
     /**
      * Sign up a new user with email and password
      * Returns AuthResponse containing user info and session (if logged in automatically)
      */
-    suspend fun signUp(email: String, password: String, redirectUrl: String? = null) {
+    suspend fun signUp(email: String, password: String, name: String, phone: String, redirectUrl: String? = null) {
         auth.signUpWith(provider = Email) {
             this.email = email
             this.password = password
+            this.data = buildJsonObject {
+                put("full_name", name)
+                put("phone_number", phone)
+            }
             // TODO: Find correct way to set redirectUrl for Email provider
             // this.redirectTo = redirectUrl 
         }

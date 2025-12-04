@@ -16,25 +16,51 @@ class AuthViewModel : ViewModel() {
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
     init {
-        checkUserStatus()
+        viewModelScope.launch {
+            repository.sessionStatus.collect { status ->
+                when (status) {
+                    is io.github.jan.supabase.gotrue.SessionStatus.Authenticated -> {
+                        val user = repository.getCurrentUser()
+                        if (user != null) {
+                            val name = user.userMetadata?.get("full_name")?.toString()?.removeSurrounding("\"") ?: ""
+                            val phone = user.userMetadata?.get("phone_number")?.toString()?.removeSurrounding("\"") ?: ""
+                            _authState.value = AuthState.Authenticated(user.email ?: "", name, phone)
+                        } else {
+                             // Should not happen if status is Authenticated, but handle gracefully
+                            _authState.value = AuthState.Unauthenticated
+                        }
+                    }
+                    is io.github.jan.supabase.gotrue.SessionStatus.NotAuthenticated -> {
+                        _authState.value = AuthState.Unauthenticated
+                    }
+                    else -> {
+                        // Handle other statuses if needed (e.g. RefreshFailure)
+                    }
+                }
+            }
+        }
     }
 
+    // Helper to refresh metadata manually if needed, but main flow is via sessionStatus
     private fun checkUserStatus() {
         viewModelScope.launch {
             val user = repository.getCurrentUser()
+            println("user = $user")
             if (user != null) {
-                _authState.value = AuthState.Authenticated(user.email ?: "")
+                val name = user.userMetadata?.get("full_name")?.toString()?.removeSurrounding("\"") ?: ""
+                val phone = user.userMetadata?.get("phone_number")?.toString()?.removeSurrounding("\"") ?: ""
+                _authState.value = AuthState.Authenticated(user.email ?: "", name, phone)
             } else {
                 _authState.value = AuthState.Unauthenticated
             }
         }
     }
 
-    fun signUp(email: String, password: String) {
+    fun signUp(email: String, password: String, name: String, phone: String) {
         viewModelScope.launch {
             _authState.value = AuthState.Loading
             try {
-                repository.signUp(email, password)
+                repository.signUp(email, password, name, phone)
                 _authState.value = AuthState.Message("Sign up successful! Please check your email.")
                 checkUserStatus()
             } catch (e: Exception) {
@@ -66,7 +92,7 @@ class AuthViewModel : ViewModel() {
 sealed class AuthState {
     object Loading : AuthState()
     object Unauthenticated : AuthState()
-    data class Authenticated(val email: String) : AuthState()
+    data class Authenticated(val email: String, val name: String, val phone: String) : AuthState()
     data class Error(val message: String) : AuthState()
     data class Message(val message: String) : AuthState()
 }

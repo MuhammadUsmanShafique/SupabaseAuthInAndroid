@@ -10,12 +10,14 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun SignUpScreen(
-    onSignUp: (String, String) -> Unit,
+    onSignUp: (String, String, String, String) -> Unit,
     onNavigateToSignIn: () -> Unit,
     authState: AuthState
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -24,6 +26,20 @@ fun SignUpScreen(
     ) {
         Text(text = "Sign Up", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(16.dp))
+        TextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("Full Name") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        TextField(
+            value = phone,
+            onValueChange = { phone = it },
+            label = { Text("Phone Number") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
         TextField(
             value = email,
             onValueChange = { email = it },
@@ -40,7 +56,7 @@ fun SignUpScreen(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Button(
-            onClick = { onSignUp(email, password) },
+            onClick = { onSignUp(email, password, name, phone) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Sign Up")
@@ -110,6 +126,8 @@ fun SignInScreen(
 @Composable
 fun HomeScreen(
     email: String,
+    name: String,
+    phone: String,
     onSignOut: () -> Unit
 ) {
     Column(
@@ -117,7 +135,11 @@ fun HomeScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = "Welcome, $email!", style = MaterialTheme.typography.headlineMedium)
+        Text(text = "Welcome!", style = MaterialTheme.typography.headlineMedium)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(text = "Name: $name", style = MaterialTheme.typography.bodyLarge)
+        Text(text = "Email: $email", style = MaterialTheme.typography.bodyLarge)
+        Text(text = "Phone: $phone", style = MaterialTheme.typography.bodyLarge)
         Spacer(modifier = Modifier.height(16.dp))
         Button(onClick = onSignOut) {
             Text("Sign Out")
