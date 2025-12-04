@@ -5,6 +5,7 @@ import io.github.jan.supabase.gotrue.OtpType
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.gotrue.providers.*
 import io.github.jan.supabase.gotrue.providers.builtin.*
+import io.github.jan.supabase.gotrue.user.UserSession
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -60,9 +61,41 @@ class AuthRepository {
     /**
      * Send password reset email
      */
-    suspend fun resetPassword(email: String, redirectUrl: String? = null) {
-        auth.resetPasswordForEmail(email = email, redirectUrl = redirectUrl)
+    suspend fun resetPassword(email: String) {
+        auth.resetPasswordForEmail(
+            email = email,
+            redirectUrl = "myapp://reset-password"
+        )
     }
+
+    /**
+     * Verify recovery token and update password
+     */
+    suspend fun verifyTokenAndUpdatePassword(
+        accessToken: String,
+        refreshToken: String,
+        tokenType: String,
+        expiresIn: Long,
+        newPassword: String
+    ) {
+        // ✅ 1. Build UserSession object
+        val session = UserSession(
+            accessToken = accessToken,
+            refreshToken = refreshToken,
+            tokenType = tokenType,
+            expiresIn = expiresIn
+        )
+
+        // ✅ 2. Import session correctly
+        auth.importSession(session)
+
+        // ✅ 3. Now update password
+        auth.updateUser {
+            password = newPassword
+        }
+    }
+
+
 
     /**
      * Verify an email OTP (for magic link or OTP login)
@@ -73,5 +106,17 @@ class AuthRepository {
             email = email,
             token = token
         )
+    }
+
+    /**
+     * Update user metadata (name and phone)
+     */
+    suspend fun updateUserMetadata(name: String, phone: String) {
+        auth.updateUser {
+            data = buildJsonObject {
+                put("full_name", name)
+                put("phone_number", phone)
+            }
+        }
     }
 }

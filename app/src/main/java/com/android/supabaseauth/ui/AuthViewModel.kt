@@ -87,6 +87,48 @@ class AuthViewModel : ViewModel() {
             _authState.value = AuthState.Unauthenticated
         }
     }
+
+    fun resetPassword(email: String) {
+        viewModelScope.launch {
+            _authState.value = AuthState.Loading
+            try {
+                repository.resetPassword(email)
+                _authState.value = AuthState.Message("Password reset email sent! Check your inbox.")
+            } catch (e: Exception) {
+                _authState.value = AuthState.Error(e.message ?: "Failed to send reset email")
+            }
+        }
+    }
+
+    fun updateUserData(name: String, phone: String) {
+        viewModelScope.launch {
+            _authState.value = AuthState.Loading
+            try {
+                repository.updateUserMetadata(name, phone)
+                _authState.value = AuthState.Message("Profile updated successfully!")
+                checkUserStatus() // Refresh to show updated data
+            } catch (e: Exception) {
+                _authState.value = AuthState.Error(e.message ?: "Failed to update profile")
+            }
+        }
+    }
+
+    fun updatePasswordWithToken(accessToken: String?, refreshToken: String?, tokenType: String?, expiresIn: Long?, newPassword: String) {
+        viewModelScope.launch {
+            _authState.value = AuthState.Loading
+            try {
+                if(accessToken!=null && refreshToken!= null && tokenType!=null && expiresIn!=null)
+                {repository.verifyTokenAndUpdatePassword(accessToken, refreshToken , tokenType , expiresIn , newPassword)
+                _authState.value = AuthState.Message("Password updated successfully!") }
+            } catch (e: Exception) {
+                _authState.value = AuthState.Error(e.message ?: "Failed to update password")
+            }
+        }
+    }
+
+    fun setError(message: String) {
+        _authState.value = AuthState.Error(message)
+    }
 }
 
 sealed class AuthState {
